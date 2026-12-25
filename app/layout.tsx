@@ -6,7 +6,7 @@ import '@fontsource/paytone-one/400.css';
 import './globals.css';
 
 const title = 'Kérésì: 3D Christmas cards for WhatsApp';
-const description = 'Dress a 3D tree, pick your language, wrap am and send am.';
+const description = 'Decorate a 3D tree, pick your language, wrap it and send it on WhatsApp.';
 export const metadata: Metadata = { title, description, openGraph: { title, description } };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#F8C7D0' };
 export default function RootLayout({ children }: { children: React.ReactNode }) {

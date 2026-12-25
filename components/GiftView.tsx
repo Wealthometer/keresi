@@ -33,12 +33,12 @@ export default function GiftView({ card, kind, onClose }: { card: Card; kind: Gi
       {open && card.to && <p className="to">For {card.to}</p>}
       <div className="gift-low" ref={low}>
         {!open
-          ? <><h1>{card.to ? `For ${card.to}` : 'This one na your own'}</h1><p>{card.from ? `${card.from} wrap something for you.` : 'Somebody wrap something for you.'}</p>
-              <button className="btn solid" onClick={unwrap}>Tap am, open am</button></>
+          ? <><h1>{card.to ? `For ${card.to}` : 'This one is for you'}</h1><p>{card.from ? `${card.from} wrapped something for you.` : 'Someone wrapped something for you.'}</p>
+              <button className="btn solid" onClick={unwrap}>Tap to open</button></>
           : <div className="read"><h1 className="sr">{card.greet}</h1><p className="msg">{card.msg}</p>{card.from && <p className="by">{card.from}</p>}
               <div className="row centre">
                 <button className="btn solid" onClick={onClose}>{kind === 'preview' ? 'Back to my card' : 'Make your own'}</button>
-                {kind === 'received' && <a className="btn" href={whatsapp(`Thank you${card.from ? `, ${card.from}` : ''}! I don open am. Merry Christmas to you too!`)} target="_blank" rel="noopener">Say thank you</a>}
+                {kind === 'received' && <a className="btn" href={whatsapp(`Thank you${card.from ? `, ${card.from}` : ''}! I just opened your gift. Merry Christmas to you too!`)} target="_blank" rel="noopener">Say thank you</a>}
                 <button className="btn" onClick={rewrap}>Wrap again</button>
               </div></div>}
       </div>

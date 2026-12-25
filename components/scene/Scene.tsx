@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { GREETINGS, greetLines, THEMES, type Card, type Orn, type ThemeId } from '@/lib/card';
 import { clamp, ease, lerp, readStage, seg, stage } from '@/lib/stage';
-import { asoOke, layLine, leaves, letter, onOutline, outline, TREE_BASE } from './kit';
+import { asoOke, caneStripe, layLine, letter } from './kit';
+import { BEADS, onOutline, pearls, treeParts, type Leaf } from './trees';
 import { ORN_SIZE, OrnamentShape } from './Ornament';
 
 const BLUSH = new THREE.Color(THEMES.blush.bg);
@@ -341,69 +342,90 @@ function Hung({ o, points, take }: { o: Orn; points: THREE.Vector2[]; take: (id:
   const ref = useRef<THREE.Group>(null);
   const born = useRef(stage.intro);
   const top = o.k === 2 && o.v > 0.97;
-  const at = useMemo(() => { const v = onOutline(points, o.u, o.v); const a = o.u * Math.PI * 2; const out = top ? 0 : 0.1; return v.add(new THREE.Vector3(Math.sin(a) * out, top ? 0.22 : -0.08, Math.cos(a) * out)); }, [o.u, o.v, points, top]);
+  const at = useMemo(() => { const v = onOutline(points, o.u, o.v); const a = o.u * Math.PI * 2; const out = top ? 0 : ORN_SIZE[o.k] * 0.62; return v.add(new THREE.Vector3(Math.sin(a) * out, top ? 0.3 : -0.12, Math.cos(a) * out)); }, [o.u, o.v, points, top]);
   useFrame(() => {
     if (!ref.current) return;
     const grown = back(seg(stage.p.tree, 0.55 + o.v * 0.25, 0.8 + o.v * 0.2));
     const pop = stage.still ? 1 : back(seg(stage.intro - born.current, 0, 0.45));
-    ref.current.scale.setScalar(Math.max(1e-4, (top ? 0.42 : ORN_SIZE[o.k]) * grown * pop));
+    if (top) ref.current.rotation.y = -stage.spin + Math.sin(stage.intro * 0.6) * (stage.still ? 0 : 0.22); // the star always faces you
+    ref.current.scale.setScalar(Math.max(1e-4, (top ? 0.4 : ORN_SIZE[o.k]) * grown * pop));
   });
   return (
     <group ref={ref} position={at} rotation-y={o.u * Math.PI * 2} onClick={(e) => { if (stage.p.make > 0.9 && stage.mode === 'site' && e.delta < 8) { e.stopPropagation(); take(o.id); } }}>
-      <OrnamentShape k={o.k} c={o.c} />
+      <OrnamentShape k={o.k} c={o.c} />{top && <mesh position={[0, -1.05, 0]}><cylinderGeometry args={[0.07, 0.1, 1.1, 10]} /><meshStandardMaterial color="#E9ECF2" metalness={0.8} roughness={0.3} /></mesh>}
     </group>
   );
 }
-function Tree({ card, hang, take }: { card: Card; hang: (u: number, v: number) => void; take: (id: number) => void }) {
-  const { tree, theme, orns } = card;
-  const spin = useRef<THREE.Group>(null);
-  const inst = useRef<THREE.InstancedMesh>(null);
-  const lights = useRef<THREE.InstancedMesh>(null);
+/** One shape drawn many times. Each copy grows in when its turn (`order`) comes. */
+function Swarm({ shape, items, material }: { shape: THREE.BufferGeometry; items: Leaf[]; material: THREE.Material }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
   const grown = useRef(-1);
-  const list = useMemo(() => leaves(tree), [tree]);
-  const points = useMemo(() => outline(tree), [tree]);
-  const lathe = useMemo(() => new THREE.LatheGeometry(points, 40), [points]);
-  const kit = useMemo(() => ({
-    leaf: new THREE.CapsuleGeometry(0.13, 0.75, 3, 8), mat: new THREE.MeshStandardMaterial({ roughness: 0.32, color: THEMES[theme].tree }), bark: new THREE.MeshStandardMaterial({ color: '#7A3B2C', roughness: 0.8 }),
-    to: new THREE.Color(), m: new THREE.Matrix4(), v: new THREE.Vector3(),
-    bulbs: Array.from({ length: 80 }, (_, i) => ({ u: (i * 0.0917 + i * i * 0.0002) % 1, v: 0.03 + (i / 80) * 0.93 })),
-  }), []); // eslint-disable-line react-hooks/exhaustive-deps
-
+  const tmp = useMemo(() => ({ m: new THREE.Matrix4(), v: new THREE.Vector3() }), []);
   useLayoutEffect(() => {
     grown.current = -1;
     const c = new THREE.Color();
-    list.forEach((l, i) => inst.current?.setColorAt(i, c.setScalar(0.72 + l.shade * 0.28)));
-    if (inst.current?.instanceColor) inst.current.instanceColor.needsUpdate = true;
-  }, [list]);
+    items.forEach((l, i) => ref.current?.setColorAt(i, l.colour ? c.set(l.colour) : c.setScalar(0.72 + clamp(l.shade) * 0.28)));
+    if (ref.current?.instanceColor) ref.current.instanceColor.needsUpdate = true;
+  }, [items]);
+  useFrame(() => {
+    const g = stage.p.tree;
+    if (!ref.current || grown.current === g) return;
+    grown.current = g;
+    items.forEach((l, i) => { const k = Math.max(1e-4, back(seg(g, l.order * 0.62, l.order * 0.62 + 0.3))); ref.current!.setMatrixAt(i, tmp.m.copy(l.m).scale(tmp.v.setScalar(k))); });
+    ref.current.instanceMatrix.needsUpdate = true;
+  });
+  return <instancedMesh ref={ref} args={[shape, material, items.length]} frustumCulled={false} raycast={() => null} />;
+}
+
+function Tree({ card, hang, take }: { card: Card; hang: (u: number, v: number) => void; take: (id: number) => void }) {
+  const { tree, theme, orns } = card;
+  const spin = useRef<THREE.Group>(null);
+  const lights = useRef<THREE.InstancedMesh>(null);
+  const core = useRef<THREE.Mesh>(null);
+  const bark = useRef<THREE.Group>(null);
+  const parts = useMemo(() => treeParts(tree), [tree]);
+  const beads = useMemo(() => pearls(parts), [parts]);
+  const lathe = useMemo(() => new THREE.LatheGeometry(parts.outline, 40), [parts]);
+  const kit = useMemo(() => {
+    const stripe = caneStripe(0).clone(); stripe.repeat.set(2, 5);
+    return {
+      leaf: new THREE.MeshStandardMaterial({ roughness: 0.42, vertexColors: true, side: THREE.DoubleSide, color: THEMES[theme].tree }),
+      sweet: new THREE.MeshPhysicalMaterial({ ...gloss, vertexColors: true }),
+      extra: new THREE.MeshStandardMaterial({ roughness: 0.38, vertexColors: true, side: THREE.DoubleSide }),
+      dark: new THREE.MeshStandardMaterial({ roughness: 1 }),
+      wood: new THREE.MeshStandardMaterial({ color: '#7A3B2C', roughness: 0.8 }),
+      cane: new THREE.MeshPhysicalMaterial({ ...gloss, map: stripe }),
+      to: new THREE.Color(), m: new THREE.Matrix4(),
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useFrame(({ clock }, dt) => {
     const g = stage.p.tree;
-    if (!spin.current || !inst.current) return;
-    spin.current.visible = g > 0; if (!g) { grown.current = -1; return; }
+    if (!spin.current) return;
+    spin.current.visible = g > 0; if (!g) return;
     spin.current.rotation.y = stage.spin;
-    kit.mat.color.lerp(kit.to.set(THEMES[theme].tree), damp(dt, 6));
-    if (grown.current !== g) {
-      grown.current = g;
-      list.forEach((l, i) => { const k = Math.max(1e-4, back(seg(g, l.order * 0.62, l.order * 0.62 + 0.3))); inst.current!.setMatrixAt(i, kit.m.copy(l.m).scale(kit.v.setScalar(k))); });
-      inst.current.instanceMatrix.needsUpdate = true;
-    }
+    kit.leaf.color.lerp(kit.to.set(THEMES[theme].tree), damp(dt, 6));
+    kit.extra.color.set(parts.extraColour === 'white' ? '#FFFFFF' : THEMES[theme].accent);
+    kit.dark.color.copy(parts.striped ? kit.to.set('#8E1330') : kit.leaf.color).multiplyScalar(parts.striped ? 1 : 0.3);
+    // The trunk rises out of the box first, then the dark middle fills in behind the leaves.
+    bark.current?.scale.set(1, Math.max(1e-4, ease(g, 0, 0.4)), 1);
+    if (core.current) { const k = Math.max(1e-4, ease(g, 0.3, 0.75)); core.current.scale.setScalar(k); core.current.position.y = 3.2 * (1 - k); }
     if (lights.current) {
       const t = stage.still ? 1 : clock.elapsedTime; const on = seg(g, 0.75, 1);
-      const from = tree === 'palm' ? 0.42 : 0;
-      kit.bulbs.forEach((b, i) => { onOutline(points, b.u, tree === 'palm' ? (i < 26 ? i / 66 : from + b.v * 0.55) : b.v, kit.v); const k = Math.max(1e-4, on * (0.6 + 0.4 * Math.sin(t * 2.6 + i * 2.1))); kit.m.makeScale(k, k, k).setPosition(kit.v); lights.current!.setMatrixAt(i, kit.m); });
+      for (let i = 0; i < BEADS; i++) { const b = beads[i]; const k = b ? Math.max(1e-4, seg(on * 1.3, b.v, b.v + 0.3) * (0.88 + 0.2 * Math.sin(t * 2.4 + i * 2.1))) : 0; kit.m.makeScale(k, k, k); if (b) kit.m.setPosition(b.at); lights.current.setMatrixAt(i, kit.m); }
       lights.current.instanceMatrix.needsUpdate = true;
     }
   });
   const click = (e: ThreeEvent<MouseEvent>) => { if (stage.p.make > 0.9 && stage.mode === 'site' && e.delta < 8 && e.uv) { e.stopPropagation(); hang(e.uv.x, e.uv.y); } };
   return (
     <group ref={spin}>
-      <instancedMesh key={tree} ref={inst} args={[kit.leaf, kit.mat, list.length]} frustumCulled={false} raycast={() => null} />
-      <instancedMesh ref={lights} args={[undefined, undefined, 80]} frustumCulled={false} raycast={() => null}><sphereGeometry args={[0.072, 10, 8]} /><meshBasicMaterial color={THEMES[theme].dark && theme !== 'cherry' ? '#FFFFFF' : '#FFF1F3'} toneMapped={false} /></instancedMesh>
-      {tree === 'fir'
-        ? <mesh material={kit.bark} position-y={0.4}><cylinderGeometry args={[0.2, 0.26, 3, 14]} /></mesh>
-        : Array.from({ length: 11 }, (_, i) => <mesh key={i} material={kit.bark} position-y={TREE_BASE - 0.6 + i * 0.41}><cylinderGeometry args={[0.29 - i * 0.009, 0.21 - i * 0.007, 0.43, 14]} /></mesh>)}
+      <Swarm key={tree} shape={parts.leaf} items={parts.leaves} material={parts.striped ? kit.sweet : kit.leaf} />
+      {parts.extra && <Swarm key={`${tree}+`} shape={parts.extra} items={parts.extras} material={kit.extra} />}
+      <instancedMesh ref={lights} args={[undefined, undefined, BEADS]} frustumCulled={false} raycast={() => null}><sphereGeometry args={[0.047, 8, 6]} /><meshBasicMaterial color="#FFF6F8" toneMapped={false} /></instancedMesh>
+      <group position-y={-1.1}><group ref={bark}><mesh geometry={parts.bark} material={parts.striped ? kit.cane : kit.wood} position-y={1.1} /></group></group>
+      {parts.core && <mesh ref={core} geometry={parts.core} material={kit.dark} />}
       <mesh geometry={lathe} onClick={click}><meshBasicMaterial colorWrite={false} depthWrite={false} side={THREE.DoubleSide} /></mesh>
-      {orns.map((o) => <Hung key={o.id} o={o} points={points} take={take} />)}
+      {orns.map((o) => <Hung key={o.id} o={o} points={parts.outline} take={take} />)}
     </group>
   );
 }

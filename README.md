@@ -26,7 +26,8 @@ Without the database everything still works, but links are long because the whol
 | Greetings, messages, colours, starting decorations | `lib/card.ts` |
 | Words on the scroll story | `components/Story.tsx` |
 | When things happen as you scroll | `lib/stage.ts` |
-| 3D scene, camera, gift, tree | `components/scene/` |
+| 3D scene, camera, gift | `components/scene/Scene.tsx` |
+| The eight trees | `components/scene/trees.ts` |
 | Picture, caption and share sheet | `lib/share.ts` |
 | Page colours and type | `app/globals.css` |
 

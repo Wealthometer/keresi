@@ -1,16 +1,17 @@
 'use client';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { type Card, COLOURS, GREETINGS, KINDS, MAX_ORNS, MESSAGES, preset, THEME_IDS, THEMES, TREE_IDS, TREES } from '@/lib/card';
+import { type Card, COLOURS, GREETINGS, HANG, KINDS, MAX_ORNS, MESSAGES, preset, THEME_IDS, THEMES, TREE_IDS, TREES } from '@/lib/card';
 import { savePicture, sendParcel, whatsapp, wrapParcel, type Parcel } from '@/lib/share';
 import { stage } from '@/lib/stage';
 import Icon from './Icon';
+import TreeIcon from './TreeIcon';
 
 type Tool = { k: number; c: number };
 type Props = {
   card: Card; edit: (patch: Partial<Card>, merge?: boolean) => void; undo?: () => void;
   tool: Tool; setTool: (t: Tool) => void; hang: (u: number, v: number) => void; onPreview: () => void;
 };
-const TABS = [['tree', 'Tree'], ['hang', 'Dress am'], ['words', 'Words'], ['send', 'Send']] as const;
+const TABS = [['tree', 'Tree'], ['hang', 'Decorate'], ['words', 'Words'], ['send', 'Send']] as const;
 type Tab = (typeof TABS)[number][0];
 
 function Pick({ on, onClick, children, swatch, label, className = 'chip' }: { on: boolean; onClick: () => void; children?: ReactNode; swatch?: string; label?: string; className?: string }) {
@@ -57,7 +58,7 @@ export default function Maker({ card, edit, undo, tool, setTool, hang, onPreview
         <div className="panel-body" id="tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} key={tab}>
           {tab === 'tree' && <>
             <h3>Tree</h3>
-            <div className="wrap">{TREE_IDS.map((t) => <Pick key={t} on={card.tree === t} onClick={() => edit({ tree: t, orns: preset(t) })}>{TREES[t]}</Pick>)}</div>
+            <div className="trees">{TREE_IDS.map((t) => <Pick key={t} className="tree" on={card.tree === t} onClick={() => edit({ tree: t, orns: preset(t) })}><span><TreeIcon id={t} /></span>{TREES[t]}</Pick>)}</div>
             <h3>Colour</h3>
             <div className="themes">{THEME_IDS.map((t) => <Pick key={t} className="theme" on={card.theme === t} onClick={() => edit({ theme: t })}>
               <span className="tile" style={{ background: THEMES[t].bg }}><i style={{ background: THEMES[t].tree }} /><i style={{ background: THEMES[t].box }} /></span>{THEMES[t].name}</Pick>)}</div>
@@ -68,9 +69,9 @@ export default function Maker({ card, edit, undo, tool, setTool, hang, onPreview
             <div className="kinds">{KINDS.map((n, i) => <Pick key={n} className="kind" label={n} on={tool.k === i} onClick={() => setTool({ ...tool, k: i })}><Icon k={i} colour={COLOURS[tool.c].hex} /></Pick>)}</div>
             <h3>Colour</h3>
             <div className="wrap">{COLOURS.map((c, i) => <Pick key={c.name} className="dot" label={c.name} swatch={c.hex} on={tool.c === i} onClick={() => setTool({ ...tool, c: i })} />)}</div>
-            <p className="note">Drag sideways to turn the tree. Tap a decoration to remove am.{card.orns.length >= MAX_ORNS && ' The tree don full: remove one first.'}</p>
+            <p className="note">Drag sideways to turn the tree. Tap a decoration to take it down.{card.orns.length >= MAX_ORNS && ' The tree is full, so take one down first.'}</p>
             <div className="wrap end">
-              <button className="chip" onClick={() => hang((((-stage.spin / (Math.PI * 2)) % 1) + 1 + (Math.random() - 0.5) * 0.36) % 1, card.tree === 'palm' ? 0.46 + Math.random() * 0.24 : 0.06 + Math.random() * 0.76)}>Hang one for me</button>
+              <button className="chip" onClick={() => hang((((-stage.spin / (Math.PI * 2)) % 1) + 1 + (Math.random() - 0.5) * 0.36) % 1, HANG[card.tree][0] + Math.random() * (HANG[card.tree][1] - HANG[card.tree][0]))}>Hang one for me</button>
               <button className="chip" disabled={!card.orns.length} onClick={() => edit({ orns: [] })}>Clear all</button>
               <button className="chip" disabled={!undo} onClick={undo}>Undo</button>
             </div>
@@ -80,7 +81,7 @@ export default function Maker({ card, edit, undo, tool, setTool, hang, onPreview
             <div className="wrap">{GREETINGS.map((g) => <Pick key={g.lang} on={card.greet === g.text} onClick={() => edit({ greet: g.text })}>{g.lang}</Pick>)}</div>
             <input id="greet" aria-labelledby="g-lab" maxLength={32} autoComplete="off" {...type('greet')} />
             <div className="pair">
-              <label>For<input id="to" maxLength={24} placeholder="Mummy, my guy, everybody" autoComplete="off" {...type('to')} /></label>
+              <label>For<input id="to" maxLength={24} placeholder="Mum, Tolu, everyone" autoComplete="off" {...type('to')} /></label>
               <label>From<input id="from" maxLength={24} placeholder="Your name" autoComplete="off" {...type('from')} /></label>
             </div>
             <label>Message<textarea id="msg" maxLength={160} rows={3} {...type('msg')} /></label>
@@ -110,7 +111,7 @@ function Send({ card, onPreview }: { card: Card; onPreview: () => void }) {
   const extra = useRef<HTMLDivElement>(null);
   useEffect(() => { if (steps) extra.current?.scrollIntoView({ block: hold ? 'end' : 'nearest', behavior: stage.still ? 'instant' : 'smooth' }); }, [steps, hold]);
 
-  const copy = async (text: string, done: string) => { try { await navigator.clipboard.writeText(text); setSay(done); } catch { setSay('This browser no gree copy. Press and hold the text instead.'); } };
+  const copy = async (text: string, done: string) => { try { await navigator.clipboard.writeText(text); setSay(done); } catch { setSay('This browser blocked copying. Use “Or send just the link” instead.'); } };
   const send = async () => { if (!parcel) return; if (!(await sendParcel(parcel))) setSteps(true); };
   const save = async () => { if (!parcel) return; if (await savePicture(parcel)) setSay('Picture saved.'); else setHold(true); };
 
@@ -118,19 +119,19 @@ function Send({ card, onPreview }: { card: Card; onPreview: () => void }) {
     <div className="send">
       <div className="ticket">
         {parcel ? <img src={parcel.image} width={90} height={160} alt="Your card as a picture, with the link printed on it" /> : <span className="ghost" />}
-        <div><h3>Picture, with the link as caption</h3><p className="note">{failed ? 'The picture no gree draw on this phone. The link still works.' : 'Dem go tap the link, open the gift, see your tree in 3D.'}</p></div>
+        <div><h3>Picture, with the link as caption</h3><p className="note">{failed ? 'This phone couldn’t draw the picture. The link still works.' : 'They tap the link, open the gift and see your tree in 3D.'}</p></div>
       </div>
       {failed
         ? <a className="btn solid wide" href={whatsapp(`${card.greet}!\n`)} target="_blank" rel="noopener">Open WhatsApp</a>
-        : <button className="btn solid wide" disabled={!parcel} onClick={send}>{parcel ? 'Send for WhatsApp' : 'Wrapping your card…'}</button>}
+        : <button className="btn solid wide" disabled={!parcel} onClick={send}>{parcel ? 'Send on WhatsApp' : 'Wrapping your card…'}</button>}
       <div className="pair"><button className="chip" onClick={onPreview}>Preview the gift</button><button className="chip" disabled={!parcel} onClick={() => parcel && copy(parcel.link, 'Link copied.')}>Copy link</button></div>
       {steps && parcel && <div className="steps">
-        <p className="note">This browser can’t share the two together, so do am in two steps.</p>
+        <p className="note">This browser can’t share the two together, so do it in two steps.</p>
         <button className="chip" onClick={save}>Save picture</button>
-        <button className="chip" onClick={() => copy(parcel.text, 'Caption copied. Paste am under the picture.')}>Copy caption</button>
+        <button className="chip" onClick={() => copy(parcel.text, 'Caption copied. Paste it under the picture.')}>Copy caption</button>
         <a className="chip" href={whatsapp(parcel.text)} target="_blank" rel="noopener">Or send just the link</a>
       </div>}
-      <div ref={extra}>{hold && parcel && <figure className="hold"><img src={parcel.image} width={1080} height={1920} alt="Your card. Press and hold to save it." /><figcaption className="note">Press and hold the picture to save am.</figcaption></figure>}
+      <div ref={extra}>{hold && parcel && <figure className="hold"><img src={parcel.image} width={1080} height={1920} alt="Your card. Press and hold to save it." /><figcaption className="note">Press and hold the picture to save it.</figcaption></figure>}
       <p className="note" role="status">{say}</p></div>
     </div>
   );

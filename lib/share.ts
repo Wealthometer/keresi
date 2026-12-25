@@ -29,7 +29,7 @@ export async function cardLink(card: Card): Promise<string> {
   }
 }
 export const whatsapp = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
-export const caption = (c: Card, link: string) => `${(c.greet || 'Merry Christmas').replace(/[\s!.]+$/, '')}${c.to ? `, ${c.to}` : ''}! I wrap something for you. Tap am, open am:\n${link}`;
+export const caption = (c: Card, link: string) => `${(c.greet || 'Merry Christmas').replace(/[\s!.]+$/, '')}${c.to ? `, ${c.to}` : ''}! I made you a card. Tap to open it:\n${link}`;
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, max: number) {
   const out: string[] = [];
@@ -63,7 +63,7 @@ function cardPicture(card: Card, link: string): HTMLCanvasElement | null {
   for (const l of said) { x.fillText(l, 540, y); y += 56; }
   if (card.from) { type(700, 42); x.fillText(card.from, 540, y + 14); }
   const short = link.replace(/^https?:\/\//, '');
-  const label = short.length <= 36 ? short : 'Tap the link to open am';
+  const label = short.length <= 36 ? short : 'Tap the link to open it';
   type(600, 38);
   const w = x.measureText(label).width + 88;
   x.beginPath(); x.roundRect(540 - w / 2, 1738, w, 84, 42); x.fill();

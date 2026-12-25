@@ -47,19 +47,19 @@ export default function Story({ missing, onDismiss }: { missing: boolean; onDism
         </header>
         <h1 id="title" className="sr" lang="yo">Ẹ kú ọdún Kérésìmesì</h1>
         <div className="hero-copy">
-          <p className="lead">Merry Christmas, the way your people talk am.</p>
+          <p className="lead">Merry Christmas, the way your people say it.</p>
           <div className="row">
             <button className="btn solid" onClick={goToMaker}>Make your card</button>
-            <span className="hint">or scroll, open the gift</span>
+            <span className="hint">or scroll to open the gift</span>
           </div>
         </div>
-        <div className="beat beat-open"><h2>Wetin dey inside?</h2></div>
+        <div className="beat beat-open"><h2>What’s inside?</h2></div>
         <div className="beat beat-tour" aria-live="off">
           <p className="tongue">{TOUR[word].lang}</p>
           <div className="ticks" aria-hidden="true">{TOUR.map((g, i) => <i key={g.lang} data-on={i <= word || undefined} />)}</div>
         </div>
         <div className="beat beat-tree"><h2>Oya, dress the tree.</h2></div>
-        {missing && <div className="notice" role="status"><p>We no see that card again. The link fit don expire, or one letter miss.</p><button className="btn small" onClick={onDismiss}>Okay</button></div>}
+        {missing && <div className="notice" role="status"><p>We couldn’t find that card. The link may have expired, or a letter is missing.</p><button className="btn small" onClick={onDismiss}>Okay</button></div>}
       </div>
     </section>
   );

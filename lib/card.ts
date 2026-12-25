@@ -1,13 +1,16 @@
 export const THEMES = {
-  blush: { name: 'Blush', bg: '#F8C7D0', dark: false, tree: '#0E7A55', box: '#0B5D44', word: '#D3122E' },
-  cherry: { name: 'Cherry', bg: '#C4122F', dark: true, tree: '#FFE1E6', box: '#FFF6F7', word: '#FFFFFF' },
-  forest: { name: 'Forest', bg: '#0A3A2E', dark: true, tree: '#FF9DB2', box: '#D3122E', word: '#FFD7DF' },
-  cobalt: { name: 'Cobalt', bg: '#1C2CB0', dark: true, tree: '#DDE6FF', box: '#FF8FA8', word: '#FFFFFF' },
+  blush: { name: 'Blush', bg: '#F8C7D0', dark: false, tree: '#0E7A55', box: '#0B5D44', word: '#D3122E', accent: '#D3122E' },
+  cherry: { name: 'Cherry', bg: '#C4122F', dark: true, tree: '#FFE1E6', box: '#FFF6F7', word: '#FFFFFF', accent: '#FF5C7E' },
+  forest: { name: 'Forest', bg: '#0A3A2E', dark: true, tree: '#FF9DB2', box: '#D3122E', word: '#FFD7DF', accent: '#D3122E' },
+  cobalt: { name: 'Cobalt', bg: '#1C2CB0', dark: true, tree: '#DDE6FF', box: '#FF8FA8', word: '#FFFFFF', accent: '#FF5C7E' },
+  snow: { name: 'Snow', bg: '#F1F5F9', dark: false, tree: '#0E7A55', box: '#D3122E', word: '#D3122E', accent: '#D3122E' },
+  wine: { name: 'Wine', bg: '#4A0818', dark: true, tree: '#1FA377', box: '#FFF6F7', word: '#FFD7DF', accent: '#FF4F6E' },
 } as const;
 export type ThemeId = keyof typeof THEMES;
+/** Add new colours and trees at the end: links store their position in these lists. */
 export const THEME_IDS = Object.keys(THEMES) as ThemeId[];
 
-export const TREES = { fir: 'Fir tree', palm: 'Palm tree' } as const;
+export const TREES = { fir: 'Fir', palm: 'Palm', snowy: 'Snowy fir', pine: 'Pine', baobab: 'Baobab', flamboyant: 'Flamboyant', mango: 'Mango', candy: 'Candy' } as const;
 export type TreeId = keyof typeof TREES;
 export const TREE_IDS = Object.keys(TREES) as TreeId[];
 
@@ -29,14 +32,16 @@ export const GREETINGS = [
   { lang: 'Hausa', text: 'Barka da Kirsimeti', lines: ['Barka da', 'Kirsimeti'] },
   { lang: 'Kiswahili', text: 'Krismasi njema', lines: ['Krismasi', 'njema'] },
   { lang: 'Français', text: 'Joyeux Noël', lines: ['Joyeux', 'Noël'] },
+  { lang: 'Español', text: 'Feliz Navidad', lines: ['Feliz', 'Navidad'] },
   { lang: 'English', text: 'Merry Christmas', lines: ['Merry', 'Christmas'] },
 ] as const;
 
 export const MESSAGES = [
-  { lang: 'Pidgin', text: 'Make your pot no ever dry this season. Chop, rest, enjoy.' },
-  { lang: 'Pidgin', text: 'E go better pass this year. I just say make I greet you.' },
-  { lang: 'Yorùbá', text: 'Ẹ kú ọdún, ẹ kú ìyèdún. Ẹ̀mí wa á ṣe púpọ̀ rẹ̀ láyé.' },
+  { lang: 'English', text: 'May your plate stay full, your phone stay charged and your family stay close.' },
   { lang: 'English', text: 'Far or near, I am thinking of you today. Enjoy every bit of it.' },
+  { lang: 'English', text: 'Thank you for this year. I hope today is loud, warm and full of food.' },
+  { lang: 'Yorùbá', text: 'Ẹ kú ọdún, ẹ kú ìyèdún. Ẹ̀mí wa á ṣe púpọ̀ rẹ̀ láyé.' },
+  { lang: 'Pidgin', text: 'E go better pass this year. Chop, rest, enjoy.' },
 ] as const;
 
 /** One decoration: kind, colour, u (0–1 around the tree), v (0–1 up its outline). */
@@ -47,10 +52,28 @@ let nextId = 1;
 export const orn = (k: number, c: number, u: number, v: number): Orn => ({ id: nextId++, k, c, u, v });
 export const MAX_ORNS = 60;
 
-const PRESETS: Record<TreeId, [number, number, number, number][]> = {
+/** The part of each tree's outline that decorations look good on, used by "Hang one for me". */
+export const HANG: Record<TreeId, [number, number]> = { fir: [0.06, 0.82], snowy: [0.06, 0.82], pine: [0.06, 0.78], palm: [0.46, 0.7], baobab: [0.52, 0.8], flamboyant: [0.5, 0.8], mango: [0.32, 0.85], candy: [0.3, 0.88] };
+
+type Spot = [k: number, c: number, u: number, v: number];
+/** A star on top, then rings of decorations: [height on the outline, how many, turn]. */
+const rings = (rows: [number, number, number][], colours: number[]): Spot[] => [
+  [2, 0, 0, 1],
+  ...rows.flatMap(([v, n, turn], r) => Array.from({ length: n }, (_, i): Spot => [[0, 1, 0, 4, 0, 3, 1][(i * 2 + r) % 7], colours[(i + r * 2) % colours.length], ((i + turn) / n) % 1, v + ((i % 2) - 0.5) * 0.035])),
+];
+const PRESETS: Record<TreeId, Spot[]> = {
+  get snowy() { return PRESETS.fir; },
+  pine: rings([[0.1, 7, 0.1], [0.3, 6, 0.45], [0.5, 5, 0.1], [0.68, 4, 0.6]], [0, 1, 4, 0, 2, 5]),
+  baobab: rings([[0.55, 10, 0.1], [0.74, 6, 0.5]], [0, 1, 4, 2, 0, 5]),
+  flamboyant: rings([[0.55, 11, 0.1]], [4, 2, 1, 0, 5]),
+  mango: rings([[0.34, 8, 0.1], [0.5, 9, 0.5], [0.66, 7, 0.1], [0.8, 5, 0.6]], [4, 2, 0, 1, 5]),
+  candy: rings([[0.36, 6, 0.1], [0.56, 5, 0.5], [0.76, 4, 0.1]], [4, 0, 5]),
   fir: [
-    [2, 0, 0, 1], [0, 0, 0.04, 0.2], [1, 4, 0.93, 0.34], [3, 1, 0.1, 0.42], [0, 1, 0.98, 0.52], [4, 0, 0.86, 0.17], [1, 0, 0.13, 0.12],
-    [0, 2, 0.94, 0.68], [0, 4, 0.05, 0.74], [5, 1, 0.9, 0.05], [0, 0, 0.4, 0.25], [1, 1, 0.55, 0.45], [0, 2, 0.68, 0.2], [3, 0, 0.3, 0.55], [0, 1, 0.76, 0.42], [4, 0, 0.5, 0.15], [0, 4, 0.24, 0.3], [0, 0, 0.62, 0.65],
+    [2, 0, 0, 1],
+    [0, 0, 0.03, 0.1], [1, 4, 0.93, 0.14], [4, 0, 0.12, 0.13], [0, 2, 0.83, 0.09], [3, 1, 0.98, 0.29], [0, 5, 0.08, 0.31], [0, 1, 0.88, 0.34], [1, 0, 0.17, 0.36],
+    [4, 0, 0.94, 0.5], [0, 4, 0.03, 0.49], [0, 0, 0.12, 0.56], [0, 2, 0.98, 0.68], [1, 1, 0.07, 0.75], [0, 0, 0.91, 0.72],
+    [0, 1, 0.28, 0.12], [1, 0, 0.4, 0.1], [3, 0, 0.52, 0.14], [0, 4, 0.63, 0.1], [0, 0, 0.73, 0.16], [0, 2, 0.33, 0.33], [4, 0, 0.46, 0.35], [1, 4, 0.58, 0.32], [0, 1, 0.7, 0.38],
+    [0, 0, 0.27, 0.53], [3, 1, 0.4, 0.55], [0, 5, 0.55, 0.52], [1, 0, 0.72, 0.56], [0, 1, 0.35, 0.73], [0, 4, 0.6, 0.72],
   ],
   palm: [
     [2, 0, 0, 1], [0, 0, 0.05, 0.5], [1, 4, 0.92, 0.5], [3, 2, 0.13, 0.52], [0, 2, 0.98, 0.58], [4, 0, 0.84, 0.48], [0, 0, 0.3, 0.5],

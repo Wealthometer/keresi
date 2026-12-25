@@ -1,6 +1,6 @@
 'use client';
 import { Component, lazy, Suspense, useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
-import { type Card, decodeCard, MAX_ORNS, newCard, orn } from '@/lib/card';
+import { type Card, decodeCard, MAX_ORNS, newCard, orn, TREES } from '@/lib/card';
 import { stage } from '@/lib/stage';
 import { stopTune } from '@/lib/tune';
 import GiftView from './GiftView';
@@ -91,7 +91,7 @@ export default function Site({ code, lost }: { code?: string; lost?: boolean }) 
 
   /* Drag sideways anywhere on the scene to turn the tree. */
   const drag = useRef<number | null>(null);
-  const label = `A 3D gift with a ${card.tree === 'fir' ? 'fir' : 'palm'} tree carrying ${card.orns.length} decorations`;
+  const label = `A 3D gift with a ${TREES[card.tree].toLowerCase()} tree carrying ${card.orns.length} decorations`;
 
   return (
     <div
