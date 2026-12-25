@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Card } from '@/lib/card';
 import { stage } from '@/lib/stage';
 import { whatsapp } from '@/lib/share';
-import { playTune, stopTune } from '@/lib/tune';
+import { loadTune, playTune, resumeTune, stopTune } from '@/lib/tune';
 import type { GiftKind } from './Site';
 
 /** What a friend sees: a wrapped gift with their name, then the tree, greeting and message. */
@@ -18,7 +18,7 @@ export default function GiftView({ card, kind, onClose }: { card: Card; kind: Gi
     ro.observe(low.current!);
     return () => ro.disconnect();
   }, []);
-  useEffect(() => { main.current?.focus({ preventScroll: true }); return stopTune; }, []);
+  useEffect(() => { main.current?.focus({ preventScroll: true }); loadTune(); return stopTune; }, []);
 
   const unwrap = () => { stage.giftTarget = 1; setOpen(true); if (!quiet) playTune(); };
   const rewrap = () => { stopTune(); stage.giftTarget = 0; stage.g = 0; setOpen(false); };
@@ -27,7 +27,7 @@ export default function GiftView({ card, kind, onClose }: { card: Card; kind: Gi
     <main className="gift" ref={main} tabIndex={-1} data-open={open || undefined}>
       <header className="bar">
         <span className="brand">Kérésì</span>
-        <button className="btn small" aria-pressed={quiet} onClick={() => { setQuiet(!quiet); if (!quiet) stopTune(); }}>{quiet ? 'Sound is off' : 'Sound is on'}</button>
+        <button className="btn small" aria-pressed={quiet} onClick={() => { setQuiet(!quiet); if (!quiet) stopTune(); else if (open) resumeTune(); }}>{quiet ? 'Sound is off' : 'Sound is on'}</button>
       </header>
       {!open && <button className="box-tap" onClick={unwrap} aria-label="Open the gift" />}
       {open && card.to && <p className="to">For {card.to}</p>}

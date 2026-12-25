@@ -30,5 +30,6 @@ Without the database everything still works, but links are long because the whol
 | The eight trees | `components/scene/trees.ts` |
 | Picture, caption and share sheet | `lib/share.ts` |
 | Page colours and type | `app/globals.css` |
+| Song when a gift opens | `public/unwrap.mp3` |
 
 Lettering is Paytone One and text is Be Vietnam Pro, both under the SIL Open Font License.
